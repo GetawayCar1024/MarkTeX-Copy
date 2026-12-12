@@ -30,11 +30,13 @@ To copy from local files (`file://`), also turn on **Allow access to file URLs**
 | Source | Typical sites |
 | --- | --- |
 | KaTeX | ChatGPT, Claude, DeepSeek, Notion, Luogu (HTML-only output is rebuilt from layout) |
-| MathJax v2 / v3 / v4 | Stack Exchange, GitHub, blogs |
+| MathJax v2 / v3 / v4 | Stack Exchange, GitHub, blogs (including server-rendered pages, e.g. Hexo's hexo-filter-mathjax) |
 | MathML | arXiv, Wikipedia |
 | `data-tex` attributes, image `alt` | Zhihu, Gemini |
 
 Partial selections expand to whole formulas. In HTML, formulas can be LaTeX or MathML (editable in Word).
+
+When a page only contains the typeset result (server-rendered MathJax 3 SVG / CHTML, HTML-only KaTeX), LaTeX is rebuilt from the layout: scripts and `\limits`, math fonts (such as `\mathcal` and `\texttt`), spacing, `\big`-sized delimiters, `\pmod`, matrices, piecewise functions, multi-line equations and tags. Please check formulas inferred from layout; invisible content such as `\phantom` cannot be recovered.
 
 ## PDF
 
@@ -66,6 +68,8 @@ Run `node --test tools/test-pdf-math.cjs tools/test-pdf-navigation.cjs` to check
 
 With `playwright-core` and Chromium installed, run `node tools/test-pdf-reader.cjs` for real scrolling, navigation and annotation checks. `PLAYWRIGHT_MODULE` can point to an existing installation; the script generates its own test PDF.
 
+With `mathjax-full` 3 installed as well, run `node tools/test-web-math.cjs` to check web formulas: MathJax renders SVG, CHTML and assistive MathML, the rebuilt LaTeX must render exactly like the original, and a real shortcut copy is tested. `MATHJAX_FULL` can point to the `mathjax-full` package directory.
+
 ## License
 
-MIT. The bundled PDF.js is licensed under Apache License 2.0; `src/mathjax-glyphs.js` is generated from MathJax fonts (Apache License 2.0); the icon is based on the Markdown mark (Dustin Curtis, CC0).
+MIT. The bundled PDF.js is licensed under Apache License 2.0; `src/mathjax-glyphs.js` and `src/mathjax-variants.js` are generated from MathJax fonts (Apache License 2.0); the icon is based on the Markdown mark (Dustin Curtis, CC0).

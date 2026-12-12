@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "__MSG_extDescription__",
   "permissions": [
     "contextMenus",
@@ -48,6 +48,8 @@
         "src/i18n.js",
         "src/mathml2latex.js",
         "src/katex2latex.js",
+        "src/mathjax-variants.js",
+        "src/mathjax-output.js",
         "src/capture.js",
         "src/markdown.js",
         "src/html.js",

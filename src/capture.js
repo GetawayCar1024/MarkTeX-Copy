@@ -8,6 +8,7 @@
     '.math-inline[data-math]', '.math-block[data-math]',          // Gemini 等
     '.katex-display', '.katex', '.katex--inline', '.katex--display', // KaTeX / CSDN
     'mjx-container',                                                  // MathJax v3 / v4
+    'svg:has(> g > g[data-mml-node="math"])',                          // 只保留了 <svg> 的 MathJax 输出
     '.MathJax_Display', '.MathJax_SVG_Display', '[id^="MathJax-Element-"][id$="-Frame"]', // MathJax v2
     '.MathJax_Preview', 'script[type^="math/tex"]',
     '.mwe-math-element',                                              // Wikipedia
@@ -91,6 +92,14 @@
     return make(tex, display || m.getAttribute('display') === 'block', m);
   }
 
+  // 服务器端渲染的 MathJax（页面中只有排版结果）：MathJax 4 的节点带有 TeX 源码，MathJax 3 按排版结构重建
+  function fromMathJaxOutput(el, display) {
+    const rebuilt = CCM.mathjaxToMathML ? CCM.mathjaxToMathML(el) : null;
+    const tex = CCM.mathjaxSourceTex ? CCM.mathjaxSourceTex(el) : '';
+    if (tex) return make(tex, display, rebuilt);
+    return rebuilt ? fromMathML(rebuilt, display) : null;
+  }
+
   // 从一个公式根节点提取 { tex, display, mathEl }；{ remove:true } 表示丢弃该节点
   function extractMath(el) {
     const tag = el.localName;
@@ -122,8 +131,9 @@
       const r = queryMainWorld(mjx);
       const disp = display || mjx.getAttribute('display') === 'true';
       if (r && r.tex) return make(r.tex, disp || !!r.display, m);
-      return m ? fromMathML(m, disp) : null;
+      return m ? fromMathML(m, disp) : fromMathJaxOutput(mjx, disp);
     }
+    if (tag === 'svg') return fromMathJaxOutput(el, display);
 
     // MathJax v2：渲染节点 id="MathJax-Element-N-Frame"，TeX 源码在 <script id="MathJax-Element-N">
     const frame = el.matches(FRAME_SEL) ? el : el.querySelector(FRAME_SEL);

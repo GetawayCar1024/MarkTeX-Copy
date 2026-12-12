@@ -1,5 +1,6 @@
-// 从 MathJax 3 的 SVG 字库生成“字形轮廓签名 → 字符”对照表（src/mathjax-glyphs.js）。
-// 用于识别 Typora 等工具用 MathJax SVG 导出的 PDF：其中公式是矢量路径，没有文字。
+// 从 MathJax 3 的 SVG 字库生成两张对照表：
+//   src/mathjax-glyphs.js：“字形轮廓签名 → 字符”。用于识别 Typora 等工具用 MathJax SVG 导出的 PDF：其中公式是矢量路径，没有文字。
+//   src/mathjax-variants.js：“网页中 SVG 字形的路径 → 字体”。只收录码位无法区分的字体（\mathcal、\mathit、大号定界符等）。
 //
 // 用法：node tools/build-mathjax-glyphs.cjs <mathjax-full 包目录>
 //   例如先 `npm pack mathjax-full@3.2.2` 并解压，再传入解压出的 package 目录。
@@ -120,5 +121,48 @@ function build(pkg) {
   console.log(`glyphs: ${total}, signatures: ${groups.size}, with several positions: ${multi}, size: ${(body.length / 1024).toFixed(0)} KB`);
 }
 
+// 服务器端渲染的 MathJax 3 SVG（fontCache: 'none'）中每个字形是 <path data-c="码位" d="M…Z">，d 就是字库中的路径。
+// 数学字母已换成各字体的码位（𝑥、𝐱、ℝ 等），但以下字体沿用原码位，只能按路径区分。表的值与 <use> 引用的字体代号相同。
+// 等宽、无衬线字体只收录没有专用码位的字符（\texttt{..+} 中的标点、\mathsf{\Gamma} 等）。
+const SVG_VARIANTS = {
+  texCalligraphic: 'C', texOldstyle: 'C', texCalligraphicBold: 'BC', texOldstyleBold: 'BC', texMathit: 'MI',
+  texVariant: 'V', smallop: 'SO', largeop: 'LO', texSize3: 'S3', texSize4: 'S4', monospace: 'M', sansSerif: 'SS',
+};
+
+function buildSvgVariants(pkg) {
+  const dir = path.join(pkg, 'js/output/svg/fonts/tex');
+  const common = new Set(); // 其他字体中出现过的路径：无法据此判断字体
+  const found = new Map();
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.js'))) {
+    const mod = require(path.join(dir, f));
+    const variant = Object.keys(mod)[0];
+    for (const info of Object.values(mod[variant])) {
+      const p = info[3] && info[3].p;
+      if (!p) continue;
+      const key = fnv('M' + p + 'Z'); // 与 MathJax 输出的 d 属性相同
+      const code = SVG_VARIANTS[variant];
+      if (!code) { common.add(key); continue; }
+      if (!found.has(key)) found.set(key, new Set());
+      found.get(key).add(code);
+    }
+  }
+  const table = {};
+  for (const [key, codes] of found) {
+    // 同一路径出现在几种字号中（如 ‖、↑）时，字号无法确定
+    if (!common.has(key) && codes.size === 1) table[key] = [...codes][0];
+  }
+  const out = path.join(__dirname, '..', 'src', 'mathjax-variants.js');
+  const body = '// 自动生成：tools/build-mathjax-glyphs.cjs（MathJax 3 SVG TeX 字库）。请勿手改。\n' +
+    '// 键：网页中 MathJax SVG 字形路径（d 属性）的哈希；值：字体代号（与 MathJax 字形缓存的代号相同）\n' +
+    '(() => {\n  const CCM = (globalThis.__CCM = globalThis.__CCM || {});\n  CCM.mathjaxVariants = ' +
+    JSON.stringify(table) + ';\n})();\n';
+  fs.writeFileSync(out, body);
+  console.log(`SVG variant glyphs: ${Object.keys(table).length}, size: ${(body.length / 1024).toFixed(1)} KB`);
+}
+
 module.exports = { outline, signature, fnv };
-if (require.main === module) build(path.resolve(process.argv[2] || '.'));
+if (require.main === module) {
+  const pkg = path.resolve(process.argv[2] || '.');
+  build(pkg);
+  buildSvgVariants(pkg);
+}

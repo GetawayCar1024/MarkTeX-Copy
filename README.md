@@ -30,11 +30,13 @@ Chrome / Edge 扩展：把网页和 PDF 的选中内容复制为 **Markdown** �
 | 来源 | 典型网站 |
 | --- | --- |
 | KaTeX | ChatGPT、Claude、DeepSeek、Notion、洛谷（仅 HTML 输出时按排版还原） |
-| MathJax v2 / v3 / v4 | Stack Exchange、GitHub、各类博客 |
+| MathJax v2 / v3 / v4 | Stack Exchange、GitHub、各类博客（包括服务器端渲染的页面，如 Hexo 的 hexo-filter-mathjax） |
 | MathML | arXiv、Wikipedia |
 | `data-tex` 等属性、图片 `alt` | 知乎、Gemini、掘金 |
 
 选区只覆盖公式的一部分时会自动扩展到整个公式。HTML 中的公式可输出为 LaTeX 或 MathML（粘贴到 Word 后可编辑）。
+
+页面中只有公式的排版结果时（服务器端渲染的 MathJax 3 SVG / CHTML、只输出 HTML 的 KaTeX），按排版结构还原 LaTeX：上下标与 `\limits`、数学字体（如 `\mathcal`、`\texttt`）、空白、`\big` 等定界符、`\pmod`、矩阵、分段函数、多行公式与编号等。由排版推断的公式请核对；`\phantom` 等不显示的内容无法还原。
 
 ## PDF
 
@@ -66,6 +68,8 @@ Chrome / Edge 扩展：把网页和 PDF 的选中内容复制为 **Markdown** �
 
 安装了 `playwright-core` 和 Chromium 时，可运行 `node tools/test-pdf-reader.cjs` 检查真实的滚动、定位及批注操作。`PLAYWRIGHT_MODULE` 可指定已有依赖路径；脚本自行生成测试 PDF。
 
+另外安装了 `mathjax-full` 3 时，可运行 `node tools/test-web-math.cjs` 检查网页公式：用 MathJax 生成 SVG、CHTML 和辅助 MathML，确认还原出的 LaTeX 与原公式显示完全一致，并实际按快捷键复制。`MATHJAX_FULL` 可指定 `mathjax-full` 的包目录。
+
 ## License
 
-MIT。内置的 PDF.js 遵循 Apache License 2.0；`src/mathjax-glyphs.js` 由 MathJax（Apache License 2.0）的字库生成；图标基于 Markdown 标志（Dustin Curtis，CC0）。
+MIT。内置的 PDF.js 遵循 Apache License 2.0；`src/mathjax-glyphs.js`、`src/mathjax-variants.js` 由 MathJax（Apache License 2.0）的字库生成；图标基于 Markdown 标志（Dustin Curtis，CC0）。
